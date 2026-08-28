@@ -147,137 +147,139 @@ public abstract class AxisRenderer extends Renderer {
      *
      * @return
      */
-	protected void computeAxisValues(float min, float max) {
-		float yMin = min;
-		float yMax = max;
+    protected void computeAxisValues(float min, float max) {
 
-		int labelCount = mAxis.getLabelCount();
-		double range = Math.abs(yMax - yMin);
+        float yMin = min;
+        float yMax = max;
 
-		if (labelCount == 0 || range <= 0 || Double.isInfinite(range)) {
-			mAxis.mEntries = new float[]{};
-			mAxis.mCenteredEntries = new float[]{};
-			mAxis.mEntryCount = 0;
-			return;
-		}
+        int labelCount = mAxis.getLabelCount();
+        double range = Math.abs(yMax - yMin);
 
-		// Find out how much spacing (in y value space) between axis values
-		double interval = calculateInterval(range, labelCount);
+        if (labelCount == 0 || range <= 0 || Double.isInfinite(range)) {
+            mAxis.mEntries = new float[]{};
+            mAxis.mCenteredEntries = new float[]{};
+            mAxis.mEntryCount = 0;
+            return;
+        }
 
-		int calculatedLabelsCount = mAxis.isCenterAxisLabelsEnabled() ? 1 : 0;
+        // Find out how much spacing (in y value space) between axis values
+        double interval = calculateInterval(range, labelCount);
 
-		Pair<Double, Integer> result = calculateLabelsCountAndInterval(calculatedLabelsCount, interval, yMin, yMax, range, labelCount);
-		interval = result.first;
-		calculatedLabelsCount = result.second;
+        int calculatedLabelsCount = mAxis.isCenterAxisLabelsEnabled() ? 1 : 0;
 
-		// set decimals
-		if (interval < 1) {
-			mAxis.mDecimals = (int) Math.ceil(-Math.log10(interval));
-		} else {
-			mAxis.mDecimals = 0;
-		}
+        Pair<Double, Integer> result = calculateLabelsCountAndInterval(calculatedLabelsCount, interval, yMin, yMax, range, labelCount);
+        interval = result.first;
+        calculatedLabelsCount = result.second;
 
-		if (mAxis.isCenterAxisLabelsEnabled()) {
+        // set decimals
+        if (interval < 1) {
+            mAxis.mDecimals = (int) Math.ceil(-Math.log10(interval));
+        } else {
+            mAxis.mDecimals = 0;
+        }
 
-			if (mAxis.mCenteredEntries.length < calculatedLabelsCount) {
-				mAxis.mCenteredEntries = new float[calculatedLabelsCount];
-			}
+        if (mAxis.isCenterAxisLabelsEnabled()) {
 
-			float offset = (float) interval / 2f;
+            if (mAxis.mCenteredEntries.length < calculatedLabelsCount) {
+                mAxis.mCenteredEntries = new float[calculatedLabelsCount];
+            }
 
-			for (int i = 0; i < calculatedLabelsCount; i++) {
-				mAxis.mCenteredEntries[i] = mAxis.mEntries[i] + offset;
-			}
-		}
-	}
+            float offset = (float) interval / 2f;
 
-	protected Pair<Double, Integer> calculateLabelsCountAndInterval(int newLabelsCount, double interval, float yMin, float yMax, double range, int labelCount) {
-		Pair<Double, Integer> result;
-		// force label count
-		if (mAxis.isForceLabelsEnabled()) {
-			result = calculateForcedLabelCount(range, labelCount, yMin);
-			// no forced count
-		} else {
-			result = calculateNoForcedLabelCount(interval, newLabelsCount, yMin, yMax);
-		}
-		return result;
-	}
+            for (int i = 0; i < calculatedLabelsCount; i++) {
+                mAxis.mCenteredEntries[i] = mAxis.mEntries[i] + offset;
+            }
+        }
+    }
 
-	protected double calculateInterval(double range, int labelCount) {
-		double rawInterval = range / labelCount;
-		double interval = Utils.roundToNextSignificant(rawInterval);
-		// If granularity is enabled, then do not allow the interval to go below specified granularity.
-		// This is used to avoid repeated values when rounding values for display.
-		if (mAxis.isGranularityEnabled())
-			interval = interval < mAxis.getGranularity() ? mAxis.getGranularity() : interval;
+    protected Pair<Double, Integer> calculateLabelsCountAndInterval(int newLabelsCount, double interval, float yMin, float yMax, double range, int labelCount) {
+        Pair<Double, Integer> result;
+        // force label count
+        if (mAxis.isForceLabelsEnabled()) {
+            result = calculateForcedLabelCount(range, labelCount, yMin);
+            // no forced count
+        } else {
+            result = calculateNoForcedLabelCount(interval, newLabelsCount, yMin, yMax);
+        }
+        return result;
+    }
 
-		// Normalize interval
-		double intervalMagnitude = Utils.roundToNextSignificant(Math.pow(10, (int) Math.log10(interval)));
-		int intervalSigDigit = (int) (interval / intervalMagnitude);
-		if (intervalSigDigit > 5) {
-			// Use one order of magnitude higher, to avoid intervals like 0.9 or 90
-			// if it's 0.0 after floor(), we use the old value
-			interval = Math.floor(10.0 * intervalMagnitude) == 0.0
-					? interval
-					: Math.floor(10.0 * intervalMagnitude);
+    protected double calculateInterval(double range, int labelCount) {
+        double rawInterval = range / labelCount;
+        double interval = Utils.roundToNextSignificant(rawInterval);
 
-		}
-		return interval;
-	}
+        // If granularity is enabled, then do not allow the interval to go below specified granularity.
+        // This is used to avoid repeated values when rounding values for display.
+        if (mAxis.isGranularityEnabled())
+            interval = interval < mAxis.getGranularity() ? mAxis.getGranularity() : interval;
 
-	protected Pair<Double, Integer> calculateNoForcedLabelCount(double interval, int n, float yMin, float yMax) {
-		double first = interval == 0.0 ? 0.0 : Math.ceil(yMin / interval) * interval;
-		if (mAxis.isCenterAxisLabelsEnabled()) {
-			first -= interval;
-		}
+        // Normalize interval
+        double intervalMagnitude = Utils.roundToNextSignificant(Math.pow(10, (int) Math.log10(interval)));
+        int intervalSigDigit = (int) (interval / intervalMagnitude);
+        if (intervalSigDigit > 5) {
+            // Use one order of magnitude higher, to avoid intervals like 0.9 or 90
+            // if it's 0.0 after floor(), we use the old value
+            interval = Math.floor(10.0 * intervalMagnitude) == 0.0
+                    ? interval
+                    : Math.floor(10.0 * intervalMagnitude);
 
-		double last = interval == 0.0 ? 0.0 : Utils.nextUp(Math.floor(yMax / interval) * interval);
+        }
+        return interval;
+    }
 
-		double f;
-		int i;
+    protected Pair<Double, Integer> calculateNoForcedLabelCount(double interval, int n, float yMin, float yMax) {
+        double first = interval == 0.0 ? 0.0 : Math.ceil(yMin / interval) * interval;
+        if (mAxis.isCenterAxisLabelsEnabled()) {
+            first -= interval;
+        }
 
-		if (interval != 0.0 && last != first) {
-			for (f = first; f <= last; f += interval) {
-				++n;
-			}
-		} else if (last == first && n == 0) {
-			n = 1;
-		}
+        double last = interval == 0.0 ? 0.0 : Utils.nextUp(Math.floor(yMax / interval) * interval);
 
-		mAxis.mEntryCount = n;
+        double f;
+        int i;
 
-		if (mAxis.mEntries.length < n) {
-			// Ensure stops contains at least numStops elements.
-			mAxis.mEntries = new float[n];
-		}
+        if (interval != 0.0 && last != first) {
+            for (f = first; f <= last; f += interval) {
+                ++n;
+            }
+        } else if (last == first && n == 0) {
+            n = 1;
+        }
 
-		for (f = first, i = 0; i < n; f += interval, ++i) {
+        mAxis.mEntryCount = n;
 
-			if (f == 0.0) // Fix for negative zero case (Where value == -0.0, and 0.0 == -0.0)
-				f = 0.0;
+        if (mAxis.mEntries.length < n) {
+            // Ensure stops contains at least numStops elements.
+            mAxis.mEntries = new float[n];
+        }
 
-			mAxis.mEntries[i] = (float) f;
-		}
-		return new Pair<>(interval, n);
-	}
+        for (f = first, i = 0; i < n; f += interval, ++i) {
 
-	protected Pair<Double, Integer> calculateForcedLabelCount(double range, int labelCount, float min) {
-		double interval = (float) range / (float) (labelCount - 1);
-		mAxis.mEntryCount = labelCount;
+            if (f == 0.0) // Fix for negative zero case (Where value == -0.0, and 0.0 == -0.0)
+                f = 0.0;
 
-		if (mAxis.mEntries.length < labelCount) {
-			// Ensure stops contains at least numStops elements.
-			mAxis.mEntries = new float[labelCount];
-		}
+            mAxis.mEntries[i] = (float) f;
+        }
+        return new Pair<>(interval, n);
+    }
 
-		float v = min;
+    protected Pair<Double, Integer> calculateForcedLabelCount(double range, int labelCount, float min) {
+        double interval = (float) range / (float) (labelCount - 1);
+        mAxis.mEntryCount = labelCount;
 
-		for (int i = 0; i < labelCount; i++) {
-			mAxis.mEntries[i] = v;
-			v += interval;
-		}
-		return new Pair<>(interval, labelCount);
-	}
+        if (mAxis.mEntries.length < labelCount) {
+            // Ensure stops contains at least numStops elements.
+            mAxis.mEntries = new float[labelCount];
+        }
+
+        float v = min;
+
+        for (int i = 0; i < labelCount; i++) {
+            mAxis.mEntries[i] = v;
+            v += interval;
+        }
+        return new Pair<>(interval, labelCount);
+    }
 
     /**
      * Draws the axis labels to the screen.

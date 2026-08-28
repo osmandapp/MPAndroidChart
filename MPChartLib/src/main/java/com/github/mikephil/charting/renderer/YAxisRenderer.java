@@ -17,7 +17,6 @@ import com.github.mikephil.charting.utils.Utils;
 import com.github.mikephil.charting.utils.ViewPortHandler;
 
 import java.util.List;
-import java.util.Map;
 
 public class YAxisRenderer extends AxisRenderer {
 
@@ -155,9 +154,8 @@ public class YAxisRenderer extends AxisRenderer {
             Path gridLinePath = mRenderGridLinesPath;
             gridLinePath.reset();
 
-            int start = mYAxis.isDrawBottomYGridLine() ? 0 : 2;
             // draw the grid
-            for (int i = start; i < positions.length; i += 2) {
+            for (int i = 0; i < positions.length; i += 2) {
 
                 // draw a path because lines don't support dashing on lower android versions
                 c.drawPath(linePath(gridLinePath, i, positions), mGridPaint);
@@ -189,17 +187,9 @@ public class YAxisRenderer extends AxisRenderer {
      * @return
      */
     protected Path linePath(Path p, int i, float[] positions) {
-        float y = positions[i + 1];
-        float correctedY = y;
-        float paintWidth = mGridPaint.getStrokeWidth();
-        if (y + paintWidth > mViewPortHandler.contentBottom()) {
-            correctedY = mViewPortHandler.contentBottom() - paintWidth;
-        } else if (y - paintWidth < mViewPortHandler.contentTop()) {
-            correctedY = mViewPortHandler.contentTop() + paintWidth;
-        }
 
-        p.moveTo(mViewPortHandler.offsetLeft(), correctedY);
-        p.lineTo(mViewPortHandler.contentRight(), correctedY);
+        p.moveTo(mViewPortHandler.offsetLeft(), positions[i + 1]);
+        p.lineTo(mViewPortHandler.contentRight(), positions[i + 1]);
 
         return p;
     }
@@ -211,7 +201,7 @@ public class YAxisRenderer extends AxisRenderer {
      *
      * @return
      */
-    public float[] getTransformedPositions() {
+    protected float[] getTransformedPositions() {
 
         if(mGetTransformedPositionsBuffer.length != mYAxis.mEntryCount * 2){
             mGetTransformedPositionsBuffer = new float[mYAxis.mEntryCount * 2];
